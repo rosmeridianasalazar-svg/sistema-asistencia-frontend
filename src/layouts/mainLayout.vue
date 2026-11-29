@@ -3,12 +3,14 @@ import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/modules/autenticacion/store/authStore'
+import { useConfiguracion } from '@/modules/configuracion/composables/useConfiguracion'
 import DialogoCerrarSesion from '@/components/dialogoCerrarSesion.vue'
 import CampanaNoti from '@/modules/notificaciones/components/CampanaNoti.vue'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+const { empresa } = useConfiguracion()
 
 const { mdAndUp } = useDisplay()
 
@@ -37,46 +39,39 @@ const primerNombre = computed(() => {
   return nombre.split(/\s+/)[0] || ''
 })
 
-// 1. Define qué roles pueden ver cada opción (igual que roles_permitidos en tu backend)
-const menuItems = [
-  { title: 'Inicio', icon: 'mdi-view-dashboard-outline', route: 'dashboard', roles: [] }, // [] = Todos los roles
-  {
-    title: 'Página Nexos',
-    icon: 'mdi-web',
-    url: 'https://nexostiendas.experiencia.vip/',
-    roles: [],
-  },
+const menuItems = computed(() => [
+  { title: 'Inicio', icon: 'mdi-view-dashboard-outline', route: 'dashboard', roles: [] },
+  { title: 'Asistencias', icon: 'mdi-calendar-check-outline', route: 'asistencias', roles: [] },
+  { title: 'Notificaciones', icon: 'mdi-bell-outline', route: 'notificaciones', roles: [] },
   {
     title: 'Usuarios',
     icon: 'mdi-account-group-outline',
     route: 'usuarios',
     roles: ['Administrador'],
   },
+  { title: 'Horarios', icon: 'mdi-calendar-clock-outline', route: 'horarios', roles: [] },
   { title: 'Huellas', icon: 'mdi-fingerprint', route: 'huellas', roles: ['Administrador'] },
+  { title: 'Sustentación', icon: 'mdi-file-document-outline', route: 'reportes', roles: [] },
+  { title: 'Cumpleaños', icon: 'mdi-cake-variant-outline', route: 'cumpleanios', roles: [] },
   {
-    title: 'Horarios',
-    icon: 'mdi-calendar-clock-outline',
-    route: 'horarios',
+    title: 'Página Nexos',
+    icon: 'mdi-web',
+    url:'https://nexostiendas.experiencia.vip/',
     roles: [],
   },
-  { title: 'Asistencias', icon: 'mdi-calendar-check-outline', route: 'asistencias', roles: [] },
-  { title: 'Notificaciones', icon: 'mdi-bell-outline', route: 'notificaciones', roles: [] },
-  { title: 'Cumpleaños', icon: 'mdi-cake-variant-outline', route: 'cumpleanios', roles: [] },
-  { title: 'Sustentación', icon: 'mdi-file-document-outline', route: 'reportes', roles: [] },
   {
     title: 'Configuración',
     icon: 'mdi-cog-outline',
     route: 'configuracion',
-    roles: ['Administrador'],
+    roles: [],
   },
-]
+])
+
 const menuFiltrado = computed(() => {
   const user = authStore.usuario
   const rolUsuario = user?.id_rol?.nombre || user?.rol || user?.nombre_rol || ''
-  return menuItems.filter((item) => {
-    // Si roles está vacío, cualquier usuario logueado (Practicante, Empleado, Admin) lo ve
+  return menuItems.value.filter((item) => {
     if (!item.roles || item.roles.length === 0) return true
-    // Si tiene roles definidos, verifica si el rol del usuario está en la lista
     return item.roles.includes(rolUsuario)
   })
 })

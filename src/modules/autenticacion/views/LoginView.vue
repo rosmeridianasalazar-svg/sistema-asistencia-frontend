@@ -31,6 +31,18 @@ const nombreExtraido = computed(() => {
   return primerNombre.charAt(0).toUpperCase() + primerNombre.slice(1).toLowerCase()
 })
 
+function obtenerRutaInicial() {
+  const userId = authStore.usuario?.id_usuario
+  if (!userId) return '/dashboard'
+
+  try {
+    const prefs = JSON.parse(localStorage.getItem(`nexos_prefs_${userId}`) || '{}')
+    return prefs.rutaInicio || '/dashboard'
+  } catch {
+    return '/dashboard'
+  }
+}
+
 async function ingresar() {
   error.value = ''
   if (!correo.value.trim() || !password.value) {
@@ -41,8 +53,10 @@ async function ingresar() {
   cargando.value = true
   const resultado = await authStore.iniciarSesion(correo.value.trim().toLowerCase(), password.value)
   cargando.value = false
+
   if (resultado.success) {
-    router.push({ name: 'dashboard' })
+    const destino = obtenerRutaInicial()
+    router.push(destino).catch(() => router.push({ name: 'dashboard' }))
   } else {
     error.value = resultado.mensaje
   }
@@ -146,6 +160,7 @@ async function ingresar() {
     </v-card>
   </div>
 </template>
+
 <style>
 @import '@/modules/autenticacion/styles/auth.css';
 </style>

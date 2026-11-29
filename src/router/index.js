@@ -28,13 +28,11 @@ const routes = [
         name: 'dashboard',
         component: () => import('@/modules/inicio/views/DashboardView.vue'),
       },
-
       {
         path: 'perfil',
         name: 'perfil',
         component: () => import('@/modules/perfil/views/PerfilView.vue'),
       },
-
       {
         path: 'usuarios',
         name: 'usuarios',
@@ -42,7 +40,7 @@ const routes = [
         meta: { requiresAuth: true, roles: ['Administrador'] },
       },
       {
-        path: '/huellas',
+        path: 'huellas',
         name: 'huellas',
         component: () => import('@/modules/huellas/views/HuellasView.vue'),
         meta: {
@@ -53,9 +51,7 @@ const routes = [
       {
         path: 'asistencias',
         name: 'asistencias',
-        component: () => import(
-          '@/modules/asistencias/views/AsistenciasView.vue'
-        ),
+        component: () => import('@/modules/asistencias/views/AsistenciasView.vue'),
         meta: {
           requiresAuth: true,
         },
@@ -63,9 +59,7 @@ const routes = [
       {
         path: 'asistencias/:usuarioId',
         name: 'asistencias-usuario',
-        component: () => import(
-          '@/modules/asistencias/views/AsistenciasUsuarioView.vue'
-        ),
+        component: () => import('@/modules/asistencias/views/AsistenciasUsuarioView.vue'),
         meta: {
           requiresAuth: true,
         },
@@ -75,7 +69,6 @@ const routes = [
         name: 'horarios',
         component: () => import('@/modules/horarios/views/HorariosView.vue'),
       },
-
       {
         path: 'notificaciones',
         name: 'notificaciones',
@@ -86,6 +79,11 @@ const routes = [
         name: 'cumpleanios',
         component: () => import('@/modules/cumpleanios/views/CumpleaniosView.vue'),
       },
+      {
+        path: 'configuracion',
+        name: 'configuracion',
+        component: () => import('@/modules/configuracion/views/ConfiguracionView.vue'),
+      },
     ],
   },
 ]
@@ -94,6 +92,18 @@ const router = createRouter({
   history: createWebHistory(),
   routes,
 })
+
+function obtenerRutaInicial(authStore) {
+  const userId = authStore.usuario?.id_usuario
+  if (!userId) return '/dashboard'
+
+  try {
+    const prefs = JSON.parse(localStorage.getItem(`nexos_prefs_${userId}`) || '{}')
+    return prefs.rutaInicio || '/dashboard'
+  } catch {
+    return '/dashboard'
+  }
+}
 
 router.beforeEach((to) => {
   const authStore = useAuthStore()
@@ -107,9 +117,9 @@ router.beforeEach((to) => {
     return { name: 'login' }
   }
 
-  // Evitar que un usuario autenticado vuelva al login.
+  // Redirigir a la vista predeterminada del usuario si ya está autenticado.
   if (to.meta.guestOnly && authStore.estaAutenticado) {
-    return { name: 'dashboard' }
+    return obtenerRutaInicial(authStore)
   }
 
   // Comprobar permisos por rol.
