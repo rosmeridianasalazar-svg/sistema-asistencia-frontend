@@ -19,8 +19,10 @@ const encabezados = [
 
 function obtenerIniciales(nombreCompleto) {
   if (!nombreCompleto) return 'U'
-  const partes = nombreCompleto.trim().split(/\s+/)
-  return partes
+
+  return nombreCompleto
+    .trim()
+    .split(/\s+/)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() || '')
     .join('')
@@ -28,9 +30,15 @@ function obtenerIniciales(nombreCompleto) {
 
 function colorRol(nombreRol) {
   const rol = (nombreRol || '').toLowerCase()
+
   if (rol.includes('admin')) return 'orange-darken-3'
   if (rol.includes('empleado')) return 'blue-darken-2'
+
   return 'teal-darken-2'
+}
+
+function usuarioProtegido(usuario) {
+  return Number(usuario.id_usuario) === 1
 }
 </script>
 
@@ -49,47 +57,52 @@ function colorRol(nombreRol) {
       no-results-text="No se encontraron usuarios."
       class="usuarios-table"
     >
-      <!-- Avatar con iniciales + Nombre -->
       <template #[`item.nombre_completo`]="{ item }">
         <div class="d-flex align-center ga-3 py-2">
-          <v-avatar color="#FFF3E0" size="36" class="font-weight-bold text-caption" style="color: #F2690D">
+          <v-avatar
+            color="#FFF3E0"
+            size="36"
+            class="font-weight-bold text-caption"
+            style="color: #f2690d"
+          >
             {{ obtenerIniciales(item.nombre_completo) }}
           </v-avatar>
+
           <span class="font-weight-medium text-grey-darken-4">
             {{ item.nombre_completo }}
           </span>
         </div>
       </template>
 
-      <!-- DNI con estilo monoespaciado limpio -->
       <template #[`item.dni`]="{ item }">
         <span class="text-body-2 text-grey-darken-2 font-weight-medium">
           {{ item.dni || '—' }}
         </span>
       </template>
 
-      <!-- Teléfono -->
       <template #[`item.telefono`]="{ item }">
         <span class="text-body-2 text-grey-darken-2">
           {{ item.telefono || '—' }}
         </span>
       </template>
 
-      <!-- Correo -->
       <template #[`item.correo`]="{ item }">
         <span class="text-body-2 text-grey-darken-1">
           {{ item.correo }}
         </span>
       </template>
 
-      <!-- Rol con chip distintivo -->
       <template #[`item.nombre_rol`]="{ item }">
-        <v-chip :color="colorRol(item.nombre_rol)" size="small" variant="tonal" class="font-weight-bold">
+        <v-chip
+          :color="colorRol(item.nombre_rol)"
+          size="small"
+          variant="tonal"
+          class="font-weight-bold"
+        >
           {{ item.nombre_rol }}
         </v-chip>
       </template>
 
-      <!-- Estado con punto indicador -->
       <template #[`item.estado`]="{ item }">
         <v-chip
           :color="item.estado ? 'success' : 'grey'"
@@ -102,7 +115,7 @@ function colorRol(nombreRol) {
         </v-chip>
       </template>
 
-      <!-- Acciones con tooltips -->
+      <!-- ACCIONES -->
       <template #[`item.acciones`]="{ item }">
         <div class="d-flex align-center justify-end ga-1">
           <v-btn
@@ -116,16 +129,29 @@ function colorRol(nombreRol) {
             <v-icon icon="mdi-pencil-outline" size="20" />
           </v-btn>
 
-          <v-btn
-            icon
-            size="small"
-            variant="text"
-            color="error"
-            title="Eliminar usuario"
-            @click="emit('eliminar', item)"
+          <v-tooltip
+            :text="
+              usuarioProtegido(item)
+                ? 'El administrador principal está protegido'
+                : 'Eliminar usuario'
+            "
           >
-            <v-icon icon="mdi-trash-can-outline" size="20" />
-          </v-btn>
+            <template #activator="{ props: tooltipProps }">
+              <span v-bind="tooltipProps">
+                <v-btn
+                  icon
+                  size="small"
+                  variant="text"
+                  color="error"
+                  :disabled="usuarioProtegido(item)"
+                  :title="usuarioProtegido(item) ? 'Administrador protegido' : 'Eliminar usuario'"
+                  @click="emit('eliminar', item)"
+                >
+                  <v-icon icon="mdi-trash-can-outline" size="20" />
+                </v-btn>
+              </span>
+            </template>
+          </v-tooltip>
         </div>
       </template>
     </v-data-table>
@@ -134,6 +160,7 @@ function colorRol(nombreRol) {
     <div v-else class="usuarios-cards pa-3">
       <div v-if="props.cargando" class="text-center pa-6">
         <v-progress-circular indeterminate color="#F2690D" />
+
         <div class="text-caption text-medium-emphasis mt-2">Cargando usuarios...</div>
       </div>
 
@@ -151,18 +178,30 @@ function colorRol(nombreRol) {
         <v-card-text class="pa-3">
           <div class="d-flex align-center justify-space-between ga-2 mb-3">
             <div class="d-flex align-center ga-3 min-width-0">
-              <v-avatar color="#FFF3E0" size="40" class="font-weight-bold text-body-2" style="color: #F2690D">
+              <v-avatar
+                color="#FFF3E0"
+                size="40"
+                class="font-weight-bold text-body-2"
+                style="color: #f2690d"
+              >
                 {{ obtenerIniciales(usuario.nombre_completo) }}
               </v-avatar>
+
               <div class="min-width-0">
                 <div class="text-subtitle-2 font-weight-bold text-grey-darken-4 text-truncate">
                   {{ usuario.nombre_completo }}
                 </div>
+
                 <div class="text-caption text-medium-emphasis">DNI: {{ usuario.dni }}</div>
               </div>
             </div>
 
-            <v-chip :color="usuario.estado ? 'success' : 'grey'" size="x-small" variant="tonal" class="font-weight-bold">
+            <v-chip
+              :color="usuario.estado ? 'success' : 'grey'"
+              size="x-small"
+              variant="tonal"
+              class="font-weight-bold"
+            >
               {{ usuario.estado ? 'Activo' : 'Inactivo' }}
             </v-chip>
           </div>
@@ -182,7 +221,9 @@ function colorRol(nombreRol) {
 
             <div class="d-flex align-center ga-2">
               <v-icon icon="mdi-email-outline" size="small" color="grey" />
-              <span class="usuario-texto-correo text-grey-darken-1">{{ usuario.correo }}</span>
+              <span class="usuario-texto-correo text-grey-darken-1">
+                {{ usuario.correo }}
+              </span>
             </div>
           </div>
 
@@ -200,16 +241,29 @@ function colorRol(nombreRol) {
               Editar
             </v-btn>
 
-            <v-btn
-              color="error"
-              variant="tonal"
-              size="small"
-              prepend-icon="mdi-delete-outline"
-              class="text-none"
-              @click="emit('eliminar', usuario)"
+            <v-tooltip
+              :text="
+                usuarioProtegido(usuario)
+                  ? 'El administrador principal está protegido'
+                  : 'Eliminar usuario'
+              "
             >
-              Eliminar
-            </v-btn>
+              <template #activator="{ props: tooltipProps }">
+                <span v-bind="tooltipProps">
+                  <v-btn
+                    color="error"
+                    variant="tonal"
+                    size="small"
+                    prepend-icon="mdi-delete-outline"
+                    class="text-none"
+                    :disabled="usuarioProtegido(usuario)"
+                    @click="emit('eliminar', usuario)"
+                  >
+                    Eliminar
+                  </v-btn>
+                </span>
+              </template>
+            </v-tooltip>
           </div>
         </v-card-text>
       </v-card>

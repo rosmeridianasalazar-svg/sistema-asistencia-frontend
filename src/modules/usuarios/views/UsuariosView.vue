@@ -11,6 +11,9 @@ import { useUsuarios } from '../composables/useUsuarios'
 import { obtenerErrores } from '@/services/apiError'
 import { descargarCSV, descargarPDF } from '@/utils/exportarArchivos'
 
+import usuarioService from '../services/usuarioService'
+import ConstanciaForm from '../components/constanciaForm.vue'
+
 import '../styles/usuarios.css'
 
 const { mobile } = useDisplay()
@@ -36,6 +39,10 @@ const usuarioSeleccionado = ref(null)
 
 const serverErrors = ref({ campos: {}, general: '' })
 const errorEliminacion = ref('')
+// Estados del respaldo
+const descargandoRespaldo = ref(false)
+const respaldoDescargado = ref(false)
+const tokenRespaldo = ref(null)
 
 const snackbar = ref(false)
 const snackbarMensaje = ref('')
@@ -164,27 +171,71 @@ async function guardarUsuario(datos) {
   }
 }
 
+// function abrirEliminar(usuario) {
+//   usuarioSeleccionado.value = usuario
+//   errorEliminacion.value = ''
+//   dialogEliminar.value = true
+// }
 function abrirEliminar(usuario) {
+  if (Number(usuario.id_usuario) === 1 || eliminando.value) return
+
   usuarioSeleccionado.value = usuario
   errorEliminacion.value = ''
+  respaldoDescargado.value = false
+  tokenRespaldo.value = null
+
   dialogEliminar.value = true
 }
 
+// async function confirmarEliminacion() {
+//   if (!usuarioSeleccionado.value) return
+
+//   try {
+//     const resultado = await eliminarUsuario(usuarioSeleccionado.value.id_usuario)
+
+//     dialogEliminar.value = false
+//     usuarioSeleccionado.value = null
+
+//     mostrarNotificacion(
+//       mensaje.value || 'Usuario eliminado correctamente.',
+//       resultado.listaActualizada ? 'success' : 'warning',
+//     )
+//   } catch (err) {
+//     const errores = obtenerErrores(err)
+//     errorEliminacion.value = errores.general || 'No se pudo eliminar el usuario.'
+//   }
+// }
+
 async function confirmarEliminacion() {
-  if (!usuarioSeleccionado.value) return
+  if (
+    !usuarioSeleccionado.value ||
+    !tokenRespaldo.value ||
+    eliminando.value ||
+    Number(usuarioSeleccionado.value.id_usuario) === 1
+  )
+    return
 
   try {
-    const resultado = await eliminarUsuario(usuarioSeleccionado.value.id_usuario)
+    const resultado = await eliminarUsuario(
+      usuarioSeleccionado.value.id_usuario,
+      tokenRespaldo.value,
+    )
+
+    if (!resultado) return
 
     dialogEliminar.value = false
     usuarioSeleccionado.value = null
+    tokenRespaldo.value = null
+    respaldoDescargado.value = false
+    errorEliminacion.value = ''
 
     mostrarNotificacion(
       mensaje.value || 'Usuario eliminado correctamente.',
       resultado.listaActualizada ? 'success' : 'warning',
     )
   } catch (err) {
-    const errores = obtenerErrores(err)
+    const errores = await obtenerErroresRespuesta(err)
+
     errorEliminacion.value = errores.general || 'No se pudo eliminar el usuario.'
   }
 }
@@ -198,6 +249,85 @@ function limpiarFiltros() {
 onMounted(() => {
   cargarDatos()
 })
+
+async function descargarRespaldo(formato) {
+  if (!usuarioSeleccionado.value) return
+
+  try {
+    descargandoRespaldo.value = true
+    errorEliminacion.value = ''
+
+    const respaldo = await usuarioService.descargarRespaldo(
+      usuarioSeleccionado.value.id_usuario,
+      formato,
+    )
+
+    if (!respaldo.token) {
+      throw new Error('El servidor no proporcionó el token del respaldo.')
+    }
+
+    const url = window.URL.createObjectURL(respaldo.archivo)
+    const enlace = document.createElement('a')
+
+    enlace.href = url
+    enlace.download = respaldo.nombre
+
+    document.body.appendChild(enlace)
+    enlace.click()
+    enlace.remove()
+
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(url)
+    }, 1000)
+
+    tokenRespaldo.value = respaldo.token
+    respaldoDescargado.value = true
+
+    mostrarNotificacion(`Respaldo ${formato.toUpperCase()} descargado correctamente.`, 'success')
+  } catch (err) {
+    const errores = await obtenerErroresRespuesta(err)
+
+    errorEliminacion.value = errores.general || 'No se pudo descargar el respaldo.'
+  } finally {
+    descargandoRespaldo.value = false
+  }
+}
+
+async function obtenerErroresRespuesta(error) {
+  const data = error?.response?.data
+
+  if (data instanceof Blob) {
+    try {
+      const texto = await data.text()
+      const json = JSON.parse(texto)
+
+      return obtenerErrores({
+        ...error,
+        response: {
+          ...error.response,
+          data: json,
+        },
+      })
+    } catch {
+      return {
+        campos: {},
+        general: 'No se pudo procesar la respuesta del servidor.',
+      }
+    }
+  }
+
+  return obtenerErrores(error)
+}
+
+const dialogConstancia = ref(false)
+
+function abrirConstancia() {
+  dialogConstancia.value = true
+}
+
+function notificarConstancia({ mensaje, color }) {
+  mostrarNotificacion(mensaje, color)
+}
 </script>
 
 <template>
@@ -226,6 +356,18 @@ onMounted(() => {
               class="bg-white font-weight-bold text-none"
             >
               Exportar
+            </v-btn>
+
+            <v-btn
+              color="blue-grey-darken-2"
+              prepend-icon="mdi-file-certificate-outline"
+              variant="outlined"
+              rounded="lg"
+              height="42"
+              class="bg-white font-weight-bold text-none"
+              @click="abrirConstancia"
+            >
+              Constancia de prácticas
             </v-btn>
           </template>
 
@@ -341,7 +483,8 @@ onMounted(() => {
         </div>
 
         <v-chip size="small" color="#F2690D" variant="tonal" class="font-weight-bold">
-          {{ usuariosFiltrados.length }} {{ usuariosFiltrados.length === 1 ? 'registro' : 'registros' }}
+          {{ usuariosFiltrados.length }}
+          {{ usuariosFiltrados.length === 1 ? 'registro' : 'registros' }}
         </v-chip>
       </v-card-title>
 
@@ -366,16 +509,25 @@ onMounted(() => {
       @limpiar-errores="limpiarErrores"
     />
 
-
-    <UsuarioDeleteDialog
+    <!-- <UsuarioDeleteDialog
       v-model="dialogEliminar"
       :usuario="usuarioSeleccionado"
       :loading="eliminando"
       :error="errorEliminacion"
       @confirmar="confirmarEliminacion"
+    /> -->
+
+    <UsuarioDeleteDialog
+      v-model="dialogEliminar"
+      :usuario="usuarioSeleccionado"
+      :loading="eliminando"
+      :descargando="descargandoRespaldo"
+      :respaldo-descargado="respaldoDescargado"
+      :error="errorEliminacion"
+      @descargar="descargarRespaldo"
+      @confirmar="confirmarEliminacion"
     />
-
-
+    <ConstanciaForm v-model="dialogConstancia" @notificacion="notificarConstancia" />
     <UsuariosNotificacion v-model="snackbar" :mensaje="snackbarMensaje" :color="snackbarColor" />
   </div>
 </template>

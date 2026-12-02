@@ -4,7 +4,6 @@ import usuarioService from '../services/usuarioService'
 
 function normalizarLista(data) {
     if (Array.isArray(data)) return data
-
     return Array.isArray(data?.results) ? data.results : []
 }
 
@@ -25,9 +24,7 @@ export function useUsuarios() {
 
         try {
             const respuesta = await usuarioService.listar()
-
             usuarios.value = normalizarLista(respuesta)
-
             return true
         } catch {
             error.value = 'No se pudieron cargar los usuarios.'
@@ -40,9 +37,7 @@ export function useUsuarios() {
     async function listarRoles() {
         try {
             const respuesta = await usuarioService.listarRoles()
-
             roles.value = normalizarLista(respuesta)
-
             return true
         } catch {
             error.value = 'No se pudieron cargar los roles.'
@@ -68,19 +63,13 @@ export function useUsuarios() {
 
         try {
             const respuesta = await usuarioService.registrar(datos)
-
             const listaActualizada = await listarUsuarios()
 
             mensaje.value = listaActualizada
                 ? 'Usuario registrado correctamente.'
                 : 'Usuario registrado, pero no se pudo actualizar la lista.'
 
-            return {
-                respuesta,
-                listaActualizada,
-            }
-        } catch (err) {
-            throw err
+            return { respuesta, listaActualizada }
         } finally {
             guardando.value = false
         }
@@ -93,44 +82,35 @@ export function useUsuarios() {
 
         try {
             const respuesta = await usuarioService.actualizar(id, datos)
-
             const listaActualizada = await listarUsuarios()
 
             mensaje.value = listaActualizada
                 ? 'Usuario actualizado correctamente.'
                 : 'Usuario actualizado, pero no se pudo actualizar la lista.'
 
-            return {
-                respuesta,
-                listaActualizada,
-            }
-        } catch (err) {
-            throw err
+            return { respuesta, listaActualizada }
         } finally {
             guardando.value = false
         }
     }
 
-    async function eliminarUsuario(id) {
+    async function eliminarUsuario(id, token) {
+        if (eliminando.value) return null
+
         eliminando.value = true
         error.value = ''
         mensaje.value = ''
 
         try {
-            const respuesta = await usuarioService.eliminar(id)
-
+            const respuesta = await usuarioService.eliminarConRespaldo(id, token)
             const listaActualizada = await listarUsuarios()
 
             mensaje.value = listaActualizada
-                ? 'Usuario eliminado correctamente.'
+                ? 'Usuario y sus datos relacionados eliminados correctamente.'
                 : 'Usuario eliminado, pero no se pudo actualizar la lista.'
 
-            return {
-                respuesta,
-                listaActualizada,
-            }
-        } catch (err) {
-            throw err
+            return { respuesta, listaActualizada }
+
         } finally {
             eliminando.value = false
         }

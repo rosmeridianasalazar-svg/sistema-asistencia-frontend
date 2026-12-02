@@ -19,6 +19,13 @@ const endpoints = {
         cambiarPassword: '/usuarios/cambiar-password/',
         cumpleanos: '/usuarios/cumpleanos/',
     },
+    respaldos: {
+        descargar: (id, formato) =>
+            `/respaldos/usuarios/${id}/${formato}/`,
+
+        eliminar: (id) =>
+            `/respaldos/usuarios/${id}/eliminar/`,
+    },
 
     horarios: {
         turnos: '/horarios/turnos/',
@@ -49,6 +56,11 @@ const endpoints = {
         jornada: (usuarioId, fecha) =>
             `/asistencias/jornadas/${usuarioId}/${fecha}/`,
         detalle: id => `/asistencias/${id}/`,
+    },
+    constancias: {
+        practicantes: '/constancias/practicantes/',
+        datosPracticante: (id) => `/constancias/practicantes/${id}/datos/`,
+        generar: '/constancias/generar/',
     },
 
     notificaciones: {
