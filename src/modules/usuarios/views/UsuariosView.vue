@@ -357,20 +357,7 @@ function notificarConstancia({ mensaje, color }) {
             >
               Exportar
             </v-btn>
-
-            <v-btn
-              color="blue-grey-darken-2"
-              prepend-icon="mdi-file-certificate-outline"
-              variant="outlined"
-              rounded="lg"
-              height="42"
-              class="bg-white font-weight-bold text-none"
-              @click="abrirConstancia"
-            >
-              Constancia de prácticas
-            </v-btn>
           </template>
-
           <v-list density="compact" rounded="lg" elevation="3">
             <v-list-item
               prepend-icon="mdi-file-pdf-box"
@@ -386,7 +373,6 @@ function notificarConstancia({ mensaje, color }) {
             />
           </v-list>
         </v-menu>
-
         <v-btn
           color="#F2690D"
           prepend-icon="mdi-account-plus-outline"
@@ -399,6 +385,17 @@ function notificarConstancia({ mensaje, color }) {
           Nuevo usuario
         </v-btn>
       </div>
+      <v-btn
+        color="blue-grey-darken-2"
+        prepend-icon="mdi-file-certificate-outline"
+        variant="outlined"
+        rounded="lg"
+        height="42"
+        class="bg-white font-weight-bold text-none"
+        @click="abrirConstancia"
+      >
+        Constancia de prácticas
+      </v-btn>
     </div>
 
     <!-- ERROR DE CARGA -->
