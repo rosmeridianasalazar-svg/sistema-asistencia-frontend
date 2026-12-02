@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import notificacionService from '@/modules/notificaciones/services/notificacionService'
 import { supabase } from '@/services/supabase'
+import { reproducirSonidoNotificacion } from '@/utils/sonidoNotificacion'
 
 export const useNotificacionStore = defineStore('notificaciones', {
   state: () => ({
@@ -12,12 +13,9 @@ export const useNotificacionStore = defineStore('notificaciones', {
   }),
 
   getters: {
-    recibidas: (state) =>
-      state.lista.filter((n) => n.estado_notificacion !== 'E'),
-    enviadas: (state) =>
-      state.lista.filter((n) => n.estado_notificacion === 'E'),
-    noLeidasCount: (state) =>
-      state.lista.filter((n) => n.estado_notificacion === 'P').length,
+    recibidas: (state) => state.lista.filter((n) => n.estado_notificacion !== 'E'),
+    enviadas: (state) => state.lista.filter((n) => n.estado_notificacion === 'E'),
+    noLeidasCount: (state) => state.lista.filter((n) => n.estado_notificacion === 'P').length,
   },
 
   actions: {
@@ -120,16 +118,22 @@ export const useNotificacionStore = defineStore('notificaciones', {
           (payload) => {
             const nueva = payload.new
             if (Number(nueva.usuarios_id_usuario) !== Number(idUsuario)) return
-            if (nueva.estado_notificacion === 'E') return // No alertar por copias propias en Enviados
+            if (nueva.estado_notificacion === 'E') return
 
             const yaExiste = this.lista.some(
-              (n) => n.id_notificacion === nueva.id_notificacion
+              (n) => n.id_notificacion === nueva.id_notificacion,
             )
             if (!yaExiste) {
               this.lista.unshift(nueva)
               this.ultimaNotificacionEnVivo = { ...nueva }
+
+              // Reproducir timbre si el usuario tiene activado el sonido en Configuración
+              const prefs = JSON.parse(localStorage.getItem(`nexos_prefs_${idUsuario}`) || '{}')
+              if (prefs.sonidoNotificaciones !== false) {
+                reproducirSonidoNotificacion()
+              }
             }
-          }
+          },
         )
         .subscribe()
     },
