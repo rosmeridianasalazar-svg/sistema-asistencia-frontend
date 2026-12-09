@@ -1,0 +1,31 @@
+.sustentaciones-view {
+    width: 100%;
+    min-width: 0;
+}
+
+.sustentaciones-tabla {
+    width: 100%;
+    min-width: 0;
+}
+
+.sustentaciones-tabla .v-data-table {
+    border-radius: 12px;
+}
+
+.sustentaciones-tabla .v-card {
+    overflow: hidden;
+}
+
+@media (max-width: 600px) {
+    .sustentaciones-view {
+        padding: 12px !important;
+    }
+
+    .sustentaciones-view .text-h5 {
+        font-size: 1.25rem !important;
+    }
+
+    .sustentaciones-view .v-btn {
+        max-width: 100%;
+    }
+}

@@ -57,6 +57,13 @@ const endpoints = {
             `/asistencias/jornadas/${usuarioId}/${fecha}/`,
         detalle: id => `/asistencias/${id}/`,
     },
+    sustentaciones: {
+        faltas: '/sustentaciones/faltas/',
+        listar: '/sustentaciones/',
+        registrar: '/sustentaciones/',
+        verificar: (id) => `/sustentaciones/${id}/verificar/`,
+        detalle: (id) => `/sustentaciones/${id}/`,
+    },
     constancias: {
         practicantes: '/constancias/practicantes/',
         datosPracticante: (id) => `/constancias/practicantes/${id}/datos/`,

@@ -80,6 +80,14 @@ const routes = [
         component: () => import('@/modules/cumpleanios/views/CumpleaniosView.vue'),
       },
       {
+        path: '/sustentaciones',
+        name: 'sustentaciones',
+        component: () => import('@/modules/sustentaciones/views/SustentacionesView.vue'),
+        meta: {
+          requiresAuth: true
+        },
+      },
+      {
         path: 'configuracion',
         name: 'configuracion',
         component: () => import('@/modules/configuracion/views/ConfiguracionView.vue'),

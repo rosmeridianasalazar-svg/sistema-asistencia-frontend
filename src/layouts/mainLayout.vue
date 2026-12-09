@@ -3,14 +3,14 @@ import { ref, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useDisplay } from 'vuetify'
 import { useAuthStore } from '@/modules/autenticacion/store/authStore'
-import { useConfiguracion } from '@/modules/configuracion/composables/useConfiguracion'
+//import { useConfiguracion } from '@/modules/configuracion/composables/useConfiguracion'
 import DialogoCerrarSesion from '@/components/dialogoCerrarSesion.vue'
 import CampanaNoti from '@/modules/notificaciones/components/CampanaNoti.vue'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
-const { empresa } = useConfiguracion()
+// const { empresa } = useConfiguracion()
 
 const { mdAndUp } = useDisplay()
 
@@ -51,13 +51,17 @@ const menuItems = computed(() => [
   },
   { title: 'Horarios', icon: 'mdi-calendar-clock-outline', route: 'horarios', roles: [] },
   { title: 'Huellas', icon: 'mdi-fingerprint', route: 'huellas', roles: ['Administrador'] },
-  { title: 'Sustentación', icon: 'mdi-file-document-outline', route: 'reportes', roles: [] },
   { title: 'Cumpleaños', icon: 'mdi-cake-variant-outline', route: 'cumpleanios', roles: [] },
   {
     title: 'Página Nexos',
     icon: 'mdi-web',
-    url:'https://nexostiendas.experiencia.vip/',
+    url: 'https://nexostiendas.experiencia.vip/',
     roles: [],
+  },
+  {
+    title: 'Sustentación',
+    icon: 'mdi-file-document-outline',
+    route: 'sustentaciones',
   },
   {
     title: 'Configuración',
@@ -121,13 +125,19 @@ function salir() {
           class="d-flex align-center ga-1 ga-sm-2 mr-2 mr-sm-4 pa-1 px-sm-2 rounded-lg cursor-pointer perfil-hover"
         >
           <v-avatar :color="authStore.colorAvatar" :size="mdAndUp ? 40 : 30" class="elevation-1">
-            <span class="text-white font-weight-bold" :style="{ fontSize: mdAndUp ? '14px' : '11px' }">
+            <span
+              class="text-white font-weight-bold"
+              :style="{ fontSize: mdAndUp ? '14px' : '11px' }"
+            >
               {{ authStore.inicialesUsuario }}
             </span>
           </v-avatar>
 
           <div class="text-white d-flex align-center">
-            <span v-if="primerNombre" class="text-caption text-sm-body-2 font-weight-medium ml-1 mr-1">
+            <span
+              v-if="primerNombre"
+              class="text-caption text-sm-body-2 font-weight-medium ml-1 mr-1"
+            >
               {{ primerNombre }}
             </span>
             <v-icon icon="mdi-chevron-down" size="18" />
