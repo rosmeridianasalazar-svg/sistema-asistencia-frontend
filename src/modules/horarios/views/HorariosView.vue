@@ -7,6 +7,8 @@ import horarioService from '../services/horarioService'
 import { descargarCSV, descargarPDF } from '@/utils/exportarArchivos'
 import CalendarioSemanal from '../components/CalendarioSemanal.vue'
 import AsignarHorarioModal from '../components/AsignarHorarioModal.vue'
+import EditarAsignacionModal from '../components/EditarAsignacionModal.vue'
+import EliminarAsignacionModal from '../components/EliminarAsignacionModal.vue'
 import CatalogoTurnosTab from '../components/CatalogoTurnosTab.vue'
 
 const authStore = useAuthStore()
@@ -18,15 +20,15 @@ const turnos = ref([])
 const usuarios = ref([])
 const modalAsignar = ref(false)
 
-const modalConfirmarEliminar = ref(false)
-const bloqueAEliminar = ref(null)
-const eliminando = ref(false)
+const modalEditar = ref(false)
+const bloqueEditar = ref(null)
+const diaEditar = ref(null)
 
-const snackbar = ref({
-  visible: false,
-  texto: '',
-  color: 'success',
-})
+const modalEliminar = ref(false)
+const bloqueEliminar = ref(null)
+const diaEliminar = ref(null)
+
+const snackbar = ref({ visible: false, texto: '', color: 'success' })
 
 function mostrarMensaje({ texto, color = 'success' }) {
   snackbar.value = { visible: true, texto, color }
@@ -54,8 +56,6 @@ function exportarHorarios(formato) {
   }
 
   const fechaHoy = new Date().toISOString().slice(0, 10)
-
-
   const mapaUsuarios = new Map()
   for (const a of asignaciones.value) {
     const id = a.usuarios_id_usuario
@@ -63,20 +63,13 @@ function exportarHorarios(formato) {
       mapaUsuarios.set(id, {
         colaborador: a.usuario_nombre,
         rol: a.usuario_rol,
-        1: 'Libre',
-        2: 'Libre',
-        3: 'Libre',
-        4: 'Libre',
-        5: 'Libre',
-        6: 'Libre',
+        1: 'Libre', 2: 'Libre', 3: 'Libre', 4: 'Libre', 5: 'Libre', 6: 'Libre',
       })
     }
     const fila = mapaUsuarios.get(id)
     const rango = `${formatearHora(a.horario_detalle?.hora_entrada)} - ${formatearHora(a.horario_detalle?.hora_salida)}`
     for (const dia of a.dias || []) {
-      if (dia >= 1 && dia <= 6) {
-        fila[dia] = rango
-      }
+      if (dia >= 1 && dia <= 6) fila[dia] = rango
     }
   }
 
@@ -108,60 +101,54 @@ function exportarHorarios(formato) {
   }
 }
 
-async function cargarTodo() {
-  cargando.value = true
+async function cargarTodo({ silencioso = false } = {}) {
+  if (!silencioso && asignaciones.value.length === 0) {
+    cargando.value = true
+  }
   try {
     const promesas = [horarioService.listarAsignaciones()]
-
     if (esAdmin.value) {
       promesas.push(horarioService.listarTurnos())
-      promesas.push(api.get(endpoints.usuarios.listar))
+      if (usuarios.value.length === 0) {
+        promesas.push(api.get(endpoints.usuarios.listar))
+      }
     }
-
     const resultados = await Promise.all(promesas)
     asignaciones.value = resultados[0].data || []
 
     if (esAdmin.value) {
       turnos.value = resultados[1].data || []
-      const listaUsuarios = resultados[2].data || []
-      usuarios.value = listaUsuarios
-        .filter((u) => u.estado !== false)
-        .map((u) => ({
-          ...u,
-          nombre_completo: [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' '),
-        }))
+      if (resultados[2]) {
+        usuarios.value = (resultados[2].data || [])
+          .filter((u) => u.estado !== false)
+          .map((u) => ({
+            ...u,
+            nombre_completo: [u.nombre, u.apellido_paterno, u.apellido_materno].filter(Boolean).join(' '),
+          }))
+      }
     }
-  } catch (error) {
-    asignaciones.value = []
+  } catch {
+    mostrarMensaje({ texto: 'No se pudieron actualizar los horarios.', color: 'warning' })
   } finally {
     cargando.value = false
   }
 }
 
-async function onHorarioAsignado() {
-  mostrarMensaje({ texto: 'Horario asignado correctamente.', color: 'success' })
-  await cargarTodo()
+function abrirEditar(payload) {
+  bloqueEditar.value = payload?.bloque || payload
+  diaEditar.value = payload?.dia ?? null
+  modalEditar.value = true
 }
 
-function abrirConfirmacionEliminar(bloque) {
-  bloqueAEliminar.value = bloque
-  modalConfirmarEliminar.value = true
+function abrirEliminar(payload) {
+  bloqueEliminar.value = payload?.bloque || payload
+  diaEliminar.value = payload?.dia ?? null
+  modalEliminar.value = true
 }
 
-async function confirmarQuitarAsignacion() {
-  if (!bloqueAEliminar.value) return
-  eliminando.value = true
-  try {
-    await horarioService.eliminarAsignacion(bloqueAEliminar.value.id_asignacion)
-    modalConfirmarEliminar.value = false
-    bloqueAEliminar.value = null
-    mostrarMensaje({ texto: 'Asignación de horario eliminada.', color: 'success' })
-    await cargarTodo()
-  } catch (error) {
-    mostrarMensaje({ texto: 'No se pudo eliminar la asignación.', color: 'error' })
-  } finally {
-    eliminando.value = false
-  }
+async function refrescarConMensaje(texto, color = 'success') {
+  mostrarMensaje({ texto, color })
+  await cargarTodo({ silencioso: true })
 }
 
 onMounted(() => cargarTodo())
@@ -169,13 +156,10 @@ onMounted(() => cargarTodo())
 
 <template>
   <div>
-
     <div class="d-flex flex-wrap justify-space-between align-center ga-3 mb-5">
       <div>
         <h1 class="text-h5 font-weight-bold text-grey-darken-4">Horarios del equipo</h1>
-        <p class="text-body-2 text-grey-darken-1 mb-0">
-          Consulta los turnos asignados por día de la semana
-        </p>
+        <p class="text-body-2 text-grey-darken-1 mb-0">Consulta los turnos asignados por día de la semana</p>
       </div>
 
       <div v-if="esAdmin" class="d-flex align-center ga-2">
@@ -194,20 +178,9 @@ onMounted(() => cargarTodo())
               Exportar
             </v-btn>
           </template>
-
           <v-list density="compact" rounded="lg" elevation="3">
-            <v-list-item
-              prepend-icon="mdi-file-pdf-box"
-              title="Descargar PDF (Imprimir)"
-              base-color="red-darken-2"
-              @click="exportarHorarios('pdf')"
-            />
-            <v-list-item
-              prepend-icon="mdi-file-delimited-outline"
-              title="Descargar CSV (Excel)"
-              base-color="green-darken-3"
-              @click="exportarHorarios('csv')"
-            />
+            <v-list-item prepend-icon="mdi-file-pdf-box" title="Descargar PDF (Imprimir)" base-color="red-darken-2" @click="exportarHorarios('pdf')" />
+            <v-list-item prepend-icon="mdi-file-delimited-outline" title="Descargar CSV (Excel)" base-color="green-darken-3" @click="exportarHorarios('csv')" />
           </v-list>
         </v-menu>
 
@@ -245,84 +218,45 @@ onMounted(() => cargarTodo())
         v-if="tabActiva === 'calendario' || !esAdmin"
         :asignaciones="asignaciones"
         :es-admin="esAdmin"
-        @eliminar-asignacion="abrirConfirmacionEliminar"
+        @editar-asignacion="abrirEditar"
+        @eliminar-asignacion="abrirEliminar"
       />
-
       <CatalogoTurnosTab
         v-if="esAdmin && tabActiva === 'turnos'"
         :turnos="turnos"
-        @actualizado="cargarTodo"
+        @actualizado="cargarTodo({ silencioso: true })"
         @notificar="mostrarMensaje"
       />
     </template>
 
-    <AsignarHorarioModal
-      v-if="esAdmin"
-      v-model="modalAsignar"
-      :usuarios="usuarios"
-      :turnos="turnos"
-      @guardado="onHorarioAsignado"
-    />
-    <v-dialog v-model="modalConfirmarEliminar" max-width="400">
-      <v-card rounded="lg" class="pa-5">
-        <div class="d-flex align-center ga-3 mb-3">
-          <v-avatar color="red-lighten-5" size="42">
-            <v-icon icon="mdi-calendar-remove-outline" color="error" size="22" />
-          </v-avatar>
-          <div>
-            <div class="text-subtitle-1 font-weight-bold text-grey-darken-4">
-              Quitar asignación
-            </div>
-            <div class="text-caption text-grey-darken-1">
-              Esta acción eliminará el bloque en todos sus días asignados
-            </div>
-          </div>
-        </div>
+    <template v-if="esAdmin">
+      <AsignarHorarioModal
+        v-model="modalAsignar"
+        :usuarios="usuarios"
+        :turnos="turnos"
+        :asignaciones="asignaciones"
+        @guardado="refrescarConMensaje('Horario asignado correctamente.')"
+      />
+      <EditarAsignacionModal
+        v-model="modalEditar"
+        :bloque="bloqueEditar"
+        :dia-inicial="diaEditar"
+        :turnos="turnos"
+        @guardado="(msg) => refrescarConMensaje(msg)"
+      />
+      <EliminarAsignacionModal
+        v-model="modalEliminar"
+        :bloque="bloqueEliminar"
+        :dia="diaEliminar"
+        @eliminado="(msg) => refrescarConMensaje(msg)"
+        @error="(msg) => mostrarMensaje({ texto: msg, color: 'error' })"
+      />
+    </template>
 
-        <p class="text-body-2 text-grey-darken-3 mb-4">
-          ¿Estás seguro de quitar este horario asignado a
-          <strong>{{ bloqueAEliminar?.usuario_nombre }}</strong>?
-        </p>
-
-        <div class="d-flex justify-end ga-2">
-          <v-btn
-            variant="text"
-            color="grey-darken-1"
-            class="text-none"
-            :disabled="eliminando"
-            @click="modalConfirmarEliminar = false"
-          >
-            Cancelar
-          </v-btn>
-          <v-btn
-            color="error"
-            variant="flat"
-            class="text-white font-weight-bold text-none"
-            :loading="eliminando"
-            @click="confirmarQuitarAsignacion"
-          >
-            Sí, quitar
-          </v-btn>
-        </div>
-      </v-card>
-    </v-dialog>
-    <v-snackbar
-      v-model="snackbar.visible"
-      :color="snackbar.color"
-      location="bottom right"
-      timeout="3500"
-      rounded="lg"
-    >
+    <v-snackbar v-model="snackbar.visible" :color="snackbar.color" location="bottom right" timeout="3500" rounded="lg">
       {{ snackbar.texto }}
-
       <template #actions>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          size="small"
-          color="white"
-          @click="snackbar.visible = false"
-        />
+        <v-btn icon="mdi-close" variant="text" size="small" color="white" @click="snackbar.visible = false" />
       </template>
     </v-snackbar>
   </div>
