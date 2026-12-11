@@ -1,5 +1,6 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
+import { useAuthStore } from '@/modules/autenticacion/store/authStore'
 import { useNotificacionStore } from '@/modules/notificaciones/store/notificacionStore'
 
 const props = defineProps({
@@ -8,9 +9,19 @@ const props = defineProps({
 })
 const emit = defineEmits(['update:modelValue', 'enviado'])
 
+const authStore = useAuthStore()
 const notificacionStore = useNotificacionStore()
 
-const tipoEnvio = ref('TODOS')
+const rolUsuario = computed(() => {
+  const user = authStore.usuario
+  return (user?.id_rol?.nombre || user?.rol || user?.nombre_rol || '').trim().toLowerCase()
+})
+
+const puedeEnviarAnuncios = computed(() =>
+  ['administrador', 'empleado'].includes(rolUsuario.value)
+)
+
+const tipoEnvio = ref('INDIVIDUAL')
 const destinatarioId = ref(null)
 const mensaje = ref('')
 const enviando = ref(false)
@@ -36,7 +47,7 @@ watch(
       )
       if (encontrado) destinatarioId.value = encontrado.id_usuario
     } else {
-      tipoEnvio.value = 'TODOS'
+      tipoEnvio.value = puedeEnviarAnuncios.value ? 'TODOS' : 'INDIVIDUAL'
     }
   }
 )
@@ -48,7 +59,14 @@ function cerrar() {
 async function enviar() {
   error.value = ''
 
-  if (tipoEnvio.value === 'INDIVIDUAL' && !destinatarioId.value) {
+  const destinoFinal = puedeEnviarAnuncios.value ? tipoEnvio.value : 'INDIVIDUAL'
+
+  if (destinoFinal === 'TODOS' && !puedeEnviarAnuncios.value) {
+    error.value = 'Solo el administrador y los empleados pueden enviar anuncios.'
+    return
+  }
+
+  if (destinoFinal === 'INDIVIDUAL' && !destinatarioId.value) {
     error.value = 'Selecciona un destinatario de la lista.'
     return
   }
@@ -67,7 +85,7 @@ async function enviar() {
 
   enviando.value = true
   const resultado = await notificacionStore.enviarNotificacion({
-    destinatario: tipoEnvio.value === 'TODOS' ? 'TODOS' : String(destinatarioId.value),
+    destinatario: destinoFinal === 'TODOS' ? 'TODOS' : String(destinatarioId.value),
     mensaje: `[TS:${new Date().toISOString()}]\n${cuerpo}`,
   })
   enviando.value = false
@@ -89,7 +107,7 @@ async function enviar() {
         <div class="d-flex align-center ga-2">
           <v-icon :icon="datosRespuesta ? 'mdi-reply' : 'mdi-bell-plus-outline'" color="#f37f0c" />
           <span class="text-subtitle-1 font-weight-bold text-grey-darken-4">
-            {{ datosRespuesta ? 'Responder mensaje' : 'Nueva notificación' }}
+            {{ datosRespuesta ? 'Responder mensaje' : puedeEnviarAnuncios ? 'Nueva notificación' : 'Nuevo mensaje' }}
           </span>
         </div>
 
@@ -117,8 +135,8 @@ async function enviar() {
           </div>
         </div>
 
-        <!-- Selector de alcance -->
-        <template v-if="!datosRespuesta">
+        <!-- Selector de alcance: solo para Administrador y Empleado -->
+        <template v-if="!datosRespuesta && puedeEnviarAnuncios">
           <div class="text-caption font-weight-bold text-grey-darken-3 mb-1">
             ¿A quién va dirigido?
           </div>
@@ -152,7 +170,7 @@ async function enviar() {
         </template>
 
         <!-- Selector inteligente con buscador integrado -->
-        <div v-if="tipoEnvio === 'INDIVIDUAL'" class="mb-4">
+        <div v-if="!puedeEnviarAnuncios || tipoEnvio === 'INDIVIDUAL'" class="mb-4">
           <div class="text-caption font-weight-bold text-grey-darken-3 mb-1">
             Destinatario
           </div>
@@ -182,7 +200,7 @@ async function enviar() {
           :placeholder="
             datosRespuesta
               ? 'Escribe tu respuesta aquí...'
-              : tipoEnvio === 'TODOS'
+              : puedeEnviarAnuncios && tipoEnvio === 'TODOS'
                 ? 'Escribe el anuncio para todo el equipo...'
                 : 'Escribe tu mensaje directo...'
           "

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { useAuthStore } from '@/modules/autenticacion/store/authStore'
 import notificacionService from '@/modules/notificaciones/services/notificacionService'
 import { supabase } from '@/services/supabase'
 import { reproducirSonidoNotificacion } from '@/utils/sonidoNotificacion'
@@ -19,6 +20,13 @@ export const useNotificacionStore = defineStore('notificaciones', {
   },
 
   actions: {
+    puedeEnviarAnuncios() {
+      const authStore = useAuthStore()
+      const user = authStore.usuario
+      const rol = (user?.id_rol?.nombre || user?.rol || user?.nombre_rol || '').trim().toLowerCase()
+      return ['administrador', 'empleado'].includes(rol)
+    },
+
     async cargarNotificaciones() {
       this.cargando = true
       try {
@@ -41,6 +49,13 @@ export const useNotificacionStore = defineStore('notificaciones', {
     },
 
     async enviarNotificacion({ destinatario, mensaje }) {
+      if (destinatario === 'TODOS' && !this.puedeEnviarAnuncios()) {
+        return {
+          success: false,
+          mensaje: 'Solo el administrador y los empleados pueden enviar anuncios.',
+        }
+      }
+
       try {
         const { data } = await notificacionService.crear({ destinatario, mensaje })
         await this.cargarNotificaciones()

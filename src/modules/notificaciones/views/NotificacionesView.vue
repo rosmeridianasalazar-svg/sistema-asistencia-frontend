@@ -1,11 +1,13 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useAuthStore } from '@/modules/autenticacion/store/authStore'
 import { useNotificacionStore } from '@/modules/notificaciones/store/notificacionStore'
 import NuevaNotificacion from '@/modules/notificaciones/components/NuevaNotificacion.vue'
 import Cards from '@/modules/notificaciones/components/Cards.vue'
 import NotificacionDetalle from '@/modules/notificaciones/components/NotificacionDetalle.vue'
 import { parsearNotificacion } from '@/modules/notificaciones/utils/formatoMensaje'
 
+const authStore = useAuthStore()
 const notificacionStore = useNotificacionStore()
 const busqueda = ref('')
 const bandeja = ref('RECIBIDOS')
@@ -23,6 +25,15 @@ const snackbar = ref(false)
 const snackbarTexto = ref('')
 
 onMounted(() => notificacionStore.cargarNotificaciones())
+
+const rolUsuario = computed(() => {
+  const user = authStore.usuario
+  return (user?.id_rol?.nombre || user?.rol || user?.nombre_rol || '').trim().toLowerCase()
+})
+
+const puedeEnviarAnuncios = computed(() =>
+  ['administrador', 'empleado'].includes(rolUsuario.value)
+)
 
 const totalEnBandejaActual = computed(() =>
   bandeja.value === 'ENVIADOS'
@@ -116,7 +127,7 @@ async function confirmarVaciarTodo() {
       <div>
         <h1 class="text-h5 font-weight-bold text-grey-darken-4">Notificaciones y Anuncios</h1>
         <p class="text-body-2 text-grey-darken-1 mb-0">
-          Revisa los comunicados recibidos, tu historial de enviados y responde mensajes
+          Revisa los comunicados recibidos, tu historial de enviados y envía o responde mensajes
         </p>
       </div>
 
@@ -142,7 +153,7 @@ async function confirmarVaciarTodo() {
           rounded="lg"
           @click="abrirNuevaNotificacion"
         >
-          Nueva notificación
+          {{ puedeEnviarAnuncios ? 'Nueva notificación' : 'Nuevo mensaje' }}
         </v-btn>
       </div>
     </div>
