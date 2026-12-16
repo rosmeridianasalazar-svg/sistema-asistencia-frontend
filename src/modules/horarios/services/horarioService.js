@@ -20,7 +20,12 @@ export default {
   crearAsignacion(datos) {
     return api.post(endpoints.horarios.asignaciones, datos)
   },
-  eliminarAsignacion(id) {
-    return api.delete(endpoints.horarios.asignacionEliminar(id))
+  editarAsignacion(id, datos) {
+    return api.put(endpoints.horarios.asignacionEliminar(id), datos)
+  },
+  eliminarAsignacion(id, dia = null) {
+    return api.delete(endpoints.horarios.asignacionEliminar(id), {
+      params: dia ? { dia } : {},
+    })
   },
 }

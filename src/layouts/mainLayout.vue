@@ -6,6 +6,7 @@ import { useAuthStore } from '@/modules/autenticacion/store/authStore'
 //import { useConfiguracion } from '@/modules/configuracion/composables/useConfiguracion'
 import DialogoCerrarSesion from '@/components/dialogoCerrarSesion.vue'
 import CampanaNoti from '@/modules/notificaciones/components/CampanaNoti.vue'
+import QrAccesoSistemaModal from '@/components/QrAccesoSistemaModal.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -17,6 +18,7 @@ const { mdAndUp } = useDisplay()
 const drawer = ref(false)
 const rail = ref(false)
 const dialogoCerrarSesion = ref(false)
+const modalQr = ref(false)
 
 watch(
   mdAndUp,
@@ -31,6 +33,10 @@ const drawerPermanente = computed(() => mdAndUp.value)
 const esModoMini = computed(() => mdAndUp.value && rail.value)
 
 const usuario = computed(() => authStore.usuario)
+const esAdmin = computed(() => {
+  const rol = usuario.value?.id_rol?.nombre || usuario.value?.rol || usuario.value?.nombre_rol || ''
+  return rol.trim().toLowerCase() === 'administrador'
+})
 const nombreCompleto = computed(() =>
   `${usuario.value?.nombre || ''} ${usuario.value?.apellido_paterno || ''}`.trim(),
 )
@@ -116,6 +122,17 @@ function salir() {
     />
 
     <v-spacer />
+
+    <v-btn
+      v-if="esAdmin"
+      icon="mdi-qrcode"
+      variant="text"
+      color="white"
+      title="QR de acceso al sistema"
+      class="mr-1"
+      @click="modalQr = true"
+    />
+
     <CampanaNoti />
 
     <v-menu location="bottom end" transition="scale-transition" :offset="8">
@@ -217,6 +234,7 @@ function salir() {
     </v-container>
   </v-main>
 
+  <QrAccesoSistemaModal v-model="modalQr" />
   <DialogoCerrarSesion v-model="dialogoCerrarSesion" @confirmar="salir" />
 </template>
 
