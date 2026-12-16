@@ -188,20 +188,35 @@ function abrirEliminar(usuario) {
 }
 
 // async function confirmarEliminacion() {
-//   if (!usuarioSeleccionado.value) return
+//   if (
+//     !usuarioSeleccionado.value ||
+//     !tokenRespaldo.value ||
+//     eliminando.value ||
+//     Number(usuarioSeleccionado.value.id_usuario) === 1
+//   )
+//     return
 
 //   try {
-//     const resultado = await eliminarUsuario(usuarioSeleccionado.value.id_usuario)
+//     const resultado = await eliminarUsuario(
+//       usuarioSeleccionado.value.id_usuario,
+//       tokenRespaldo.value,
+//     )
+
+//     if (!resultado) return
 
 //     dialogEliminar.value = false
 //     usuarioSeleccionado.value = null
+//     tokenRespaldo.value = null
+//     respaldoDescargado.value = false
+//     errorEliminacion.value = ''
 
 //     mostrarNotificacion(
 //       mensaje.value || 'Usuario eliminado correctamente.',
 //       resultado.listaActualizada ? 'success' : 'warning',
 //     )
 //   } catch (err) {
-//     const errores = obtenerErrores(err)
+//     const errores = await obtenerErroresRespuesta(err)
+
 //     errorEliminacion.value = errores.general || 'No se pudo eliminar el usuario.'
 //   }
 // }
@@ -209,16 +224,19 @@ function abrirEliminar(usuario) {
 async function confirmarEliminacion() {
   if (
     !usuarioSeleccionado.value ||
-    !tokenRespaldo.value ||
     eliminando.value ||
     Number(usuarioSeleccionado.value.id_usuario) === 1
   )
     return
 
+  // Solo exigir token si el usuario tiene asistencias registradas
+  const requiereRespaldo = Boolean(usuarioSeleccionado.value.tiene_asistencias)
+  if (requiereRespaldo && !tokenRespaldo.value) return
+
   try {
     const resultado = await eliminarUsuario(
       usuarioSeleccionado.value.id_usuario,
-      tokenRespaldo.value,
+      requiereRespaldo ? tokenRespaldo.value : null,
     )
 
     if (!resultado) return
@@ -235,7 +253,6 @@ async function confirmarEliminacion() {
     )
   } catch (err) {
     const errores = await obtenerErroresRespuesta(err)
-
     errorEliminacion.value = errores.general || 'No se pudo eliminar el usuario.'
   }
 }
